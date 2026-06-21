@@ -7,6 +7,7 @@ import { Zap, ChefHat, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Navbar } from "@/components/layout/navbar";
 import { RecipeCard } from "@/components/recipes/recipe-card";
+import { CookingMode } from "@/components/recipes/cooking-mode";
 import type { AIResponse, RecipeSuggestion, MealType } from "@/types";
 import { MEAL_LABELS, MEAL_EMOJIS, MEAL_DESCRIPTIONS } from "@/types";
 import { cn } from "@/lib/utils";
@@ -246,6 +247,14 @@ function ReceitasContent() {
           </div>
         )}
       </main>
+
+      {cooking && (
+        <CookingMode
+          recipe={cooking}
+          onClose={() => setCooking(null)}
+          onFinish={() => deductStock(cooking)}
+        />
+      )}
     </>
   );
 }

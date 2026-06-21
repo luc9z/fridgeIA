@@ -14,6 +14,7 @@ Cadastre os ingredientes que você tem em casa e receba sugestões inteligentes 
 - **📦 Controle de estoque** — cadastre alimentos por categoria, quantidade, local (geladeira/freezer/armário/despensa) e validade
 - **✨ Adicionar com IA** — texto livre, **foto do cupom fiscal** ou **foto da geladeira**; a IA organiza tudo automaticamente
 - **👨‍🍳 Receitas com IA** — sugestões de café da manhã, almoço, café da tarde e janta; escolha o modo: **só com o que tenho** (sem comprar nada), **pode faltar pouco** ou **criativo**
+- **🍳 Modo cozinha** — ao aceitar uma receita, escolha **"já sei fazer"** (baixa direta) ou **"me ensina passo a passo"** (IA gera instruções detalhadas, um passo por vez)
 - **📅 Planejador semanal** — cardápio completo de 7 dias gerado por IA
 - **🛒 Lista de compras** — adicione itens manualmente ou envie os faltantes de uma receita; ao clicar em **"Comprei"** o item vai direto para o estoque, bastando completar os dados
 - **🎯 Metas nutricionais** — defina meta de calorias/proteína e acompanhe o consumo do dia no dashboard
