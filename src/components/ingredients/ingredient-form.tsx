@@ -86,6 +86,7 @@ interface Props {
   onClose: () => void;
   onSaved: () => void;
   editing?: Ingredient | null;
+  prefill?: { name?: string; category?: IngredientCategory };
 }
 
 interface FormState {
@@ -100,13 +101,14 @@ interface FormState {
 
 /* ─── Component ──────────────────────────────────────────── */
 
-export function IngredientForm({ onClose, onSaved, editing }: Props) {
-  const [step, setStep] = useState<Step>(editing ? "name" : "name");
+export function IngredientForm({ onClose, onSaved, editing, prefill }: Props) {
+  // Se veio com nome pré-preenchido (da lista de compras), começa na categoria
+  const [step, setStep] = useState<Step>(prefill?.name && !editing ? "category" : "name");
   const [saving, setSaving] = useState(false);
 
   const [form, setForm] = useState<FormState>({
-    name:       editing?.name       ?? "",
-    category:   (editing?.category  ?? "") as IngredientCategory | "",
+    name:       editing?.name       ?? prefill?.name     ?? "",
+    category:   (editing?.category  ?? prefill?.category ?? "") as IngredientCategory | "",
     storage:    (editing?.storage   ?? "") as StorageLocation     | "",
     quantity:   editing ? String(editing.quantity) : "1",
     unit:       (editing?.unit      ?? "UNIDADE") as MeasureUnit,

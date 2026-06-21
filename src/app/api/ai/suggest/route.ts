@@ -10,7 +10,10 @@ export async function POST(req: NextRequest) {
   if (!session?.user?.id) return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
 
   try {
-    const { mealType } = await req.json() as { mealType: MealType | "TUDO" };
+    const { mealType, mode } = await req.json() as {
+      mealType: MealType | "TUDO";
+      mode?: "only_have" | "allow_few" | "creative";
+    };
 
     const [rawIngredients, rawPrefs] = await Promise.all([
       prisma.ingredient.findMany({ where: { userId: session.user.id } }),
@@ -37,7 +40,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const result = await generateRecipeSuggestions(ingredients, mealType, preferences);
+    const result = await generateRecipeSuggestions(ingredients, mealType, preferences, mode ?? "allow_few");
     return NextResponse.json(result);
   } catch (err) {
     console.error("AI suggest error:", err);

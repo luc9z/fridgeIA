@@ -83,8 +83,9 @@ export function DatePicker({ value, onChange, placeholder = "Selecionar data", c
             selected={isValidDate ? selected : undefined}
             onSelect={handleSelect}
             locale={ptBR}
-            fromYear={2020}
+            fromDate={new Date()}
             toYear={2030}
+            disabled={{ before: new Date() }}
             showOutsideDays
             classNames={{
               months:             "flex flex-col",

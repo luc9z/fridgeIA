@@ -30,9 +30,10 @@ function ReceitasContent() {
   const searchParams = useSearchParams();
 
   const [mealType, setMealType]    = useState<MealType | "TUDO">("ALMOCO");
+  const [mode, setMode]            = useState<"only_have" | "allow_few" | "creative">("allow_few");
   const [loading, setLoading]      = useState(false);
   const [result, setResult]        = useState<AIResponse | null>(null);
-  const [deducting, setDeducting]  = useState(false);
+  const [cooking, setCooking]      = useState<RecipeSuggestion | null>(null);
 
   useEffect(() => {
     if (status === "unauthenticated") router.replace("/login");
@@ -43,6 +44,19 @@ function ReceitasContent() {
     if (m && Object.keys(MEAL_LABELS).includes(m)) setMealType(m);
   }, [searchParams]);
 
+  // Restaura receitas geradas anteriormente (evita gastar token de novo)
+  useEffect(() => {
+    const saved = localStorage.getItem("fridgeia_recipes");
+    if (saved) {
+      try {
+        const { result: r, mealType: mt, mode: md } = JSON.parse(saved);
+        if (r) setResult(r);
+        if (mt) setMealType(mt);
+        if (md) setMode(md);
+      } catch {}
+    }
+  }, []);
+
   async function handleGenerate() {
     setLoading(true);
     setResult(null);
@@ -50,13 +64,14 @@ function ReceitasContent() {
       const res = await fetch("/api/ai/suggest", {
         method:  "POST",
         headers: { "Content-Type": "application/json" },
-        body:    JSON.stringify({ mealType }),
+        body:    JSON.stringify({ mealType, mode }),
       });
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Erro ao gerar receitas");
 
       setResult(data);
+      localStorage.setItem("fridgeia_recipes", JSON.stringify({ result: data, mealType, mode }));
       toast.success(`✨ ${data.receitas.length} receita(s) sugerida(s)!`);
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Erro ao gerar receitas");
@@ -65,29 +80,27 @@ function ReceitasContent() {
     }
   }
 
-  async function handleUseRecipe(recipe: RecipeSuggestion) {
-    if (!confirm(`Usar "${recipe.nome}" e descontar ingredientes do estoque?`)) return;
-    setDeducting(true);
+  // Abre o modo cozinha (passo a passo + baixa de estoque)
+  function handleUseRecipe(recipe: RecipeSuggestion) {
+    setCooking(recipe);
+  }
+
+  // Chamado ao concluir no modo cozinha — dá baixa no estoque
+  async function deductStock(recipe: RecipeSuggestion) {
     try {
       const res = await fetch("/api/ai/use-recipe", {
         method:  "POST",
         headers: { "Content-Type": "application/json" },
         body:    JSON.stringify({ recipe, mealType }),
       });
-
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-
       const deducted = data.deductions.filter((d: { deducted: boolean }) => d.deducted).length;
-      toast.success(`🍽️ Receita registrada! ${deducted} ingrediente(s) descontado(s) do estoque.`);
+      toast.success(`🍽️ ${deducted} ingrediente(s) descontado(s) do estoque.`);
     } catch {
-      toast.error("Erro ao registrar uso da receita");
-    } finally {
-      setDeducting(false);
+      toast.error("Erro ao dar baixa no estoque");
     }
   }
-
-  const selectedOption = MEAL_OPTIONS.find((o) => o.key === mealType);
 
   return (
     <>
@@ -141,6 +154,33 @@ function ReceitasContent() {
             ))}
           </div>
 
+          {/* Modo de geração */}
+          <p className="text-sm font-semibold text-slate-300 mb-2">Como gerar?</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-5">
+            {([
+              { key: "only_have", emoji: "✅", title: "Só com o que tenho", desc: "Sem precisar comprar nada" },
+              { key: "allow_few", emoji: "🛒", title: "Pode faltar pouco",  desc: "1 ou 2 itens simples" },
+              { key: "creative",  emoji: "✨", title: "Criativo",           desc: "As melhores opções" },
+            ] as { key: typeof mode; emoji: string; title: string; desc: string }[]).map(({ key, emoji, title, desc }) => (
+              <button
+                key={key}
+                onClick={() => setMode(key)}
+                className={cn(
+                  "p-3 rounded-xl border text-left transition-all duration-200",
+                  mode === key
+                    ? "bg-brand-500/20 border-brand-500/50 ring-1 ring-brand-500/40"
+                    : "border-surface-border bg-surface/50 hover:border-slate-600",
+                )}
+              >
+                <div className="flex items-center gap-1.5 mb-0.5">
+                  <span className="text-base">{emoji}</span>
+                  <span className={cn("text-sm font-semibold", mode === key ? "text-brand-300" : "text-slate-300")}>{title}</span>
+                </div>
+                <p className="text-[11px] text-slate-500 leading-tight">{desc}</p>
+              </button>
+            ))}
+          </div>
+
           <button
             onClick={handleGenerate}
             disabled={loading}
@@ -181,7 +221,7 @@ function ReceitasContent() {
                 <RecipeCard
                   key={idx}
                   recipe={recipe}
-                  onUseRecipe={deducting ? undefined : handleUseRecipe}
+                  onUseRecipe={handleUseRecipe}
                 />
               ))}
             </div>

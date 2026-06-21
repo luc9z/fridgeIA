@@ -24,13 +24,15 @@ export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
 
-  const { dislikedFoods, allergies, dietType, servings } = await req.json();
+  const { dislikedFoods, allergies, dietType, servings, calorieGoal, proteinGoal } = await req.json();
 
   const data = {
     dislikedFoods: JSON.stringify(dislikedFoods ?? []),
     allergies:     JSON.stringify(allergies ?? []),
     dietType:      dietType ?? "COMUM",
     servings:      servings ?? 2,
+    calorieGoal:   calorieGoal ? Number(calorieGoal) : null,
+    proteinGoal:   proteinGoal ? Number(proteinGoal) : null,
   };
 
   const prefs = await prisma.userPreferences.upsert({

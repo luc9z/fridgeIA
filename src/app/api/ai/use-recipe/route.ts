@@ -10,12 +10,17 @@ export async function POST(req: NextRequest) {
   try {
     const { recipe, mealType } = await req.json();
 
+    // Extrai calorias de "~350 kcal" -> 350
+    const calMatch = String(recipe.calorias_estimadas ?? "").match(/\d+/);
+    const calories = calMatch ? parseInt(calMatch[0]) : null;
+
     const mealHistory = await prisma.mealHistory.create({
       data: {
         userId:     session.user.id,
         mealType,
         recipeName: recipe.nome,
         recipeData: JSON.stringify(recipe),
+        calories,
       },
     });
 

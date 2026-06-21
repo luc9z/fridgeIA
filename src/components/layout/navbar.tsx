@@ -8,8 +8,10 @@ import { cn } from "@/lib/utils";
 
 const navItems = [
   { href: "/",             label: "Início",       emoji: "🏠" },
-  { href: "/geladeira",    label: "Meu estoque",  emoji: "🧊" },
-  { href: "/receitas",     label: "Receitas IA",  emoji: "👨‍🍳" },
+  { href: "/geladeira",    label: "Estoque",      emoji: "🧊" },
+  { href: "/receitas",     label: "Receitas",     emoji: "👨‍🍳" },
+  { href: "/planejador",   label: "Planejador",   emoji: "📅" },
+  { href: "/compras",      label: "Compras",      emoji: "🛒" },
   { href: "/preferencias", label: "Preferências", emoji: "❤️" },
 ];
 

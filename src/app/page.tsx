@@ -26,6 +26,7 @@ export default function DashboardPage() {
   const router = useRouter();
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [loading, setLoading] = useState(true);
+  const [nutrition, setNutrition] = useState<{ consumed: number; goal: number | null } | null>(null);
 
   useEffect(() => {
     if (status === "unauthenticated") router.replace("/login");
@@ -37,6 +38,10 @@ export default function DashboardPage() {
         .then((r) => r.json())
         .then((data) => { setIngredients(data); setLoading(false); })
         .catch(() => setLoading(false));
+      fetch("/api/nutrition/today")
+        .then((r) => r.json())
+        .then((data) => setNutrition(data))
+        .catch(() => {});
     }
   }, [session]);
 
@@ -115,6 +120,38 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+
+        {/* Calorie progress (when goal is set) */}
+        {nutrition?.goal ? (
+          <div className="glass-card p-5 mb-8">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-sm font-semibold text-slate-300 flex items-center gap-2">
+                <Flame className="w-4 h-4 text-orange-400" /> Calorias de hoje
+              </h2>
+              <span className="text-sm">
+                <span className="font-bold text-slate-100">{nutrition.consumed}</span>
+                <span className="text-slate-500"> / {nutrition.goal} kcal</span>
+              </span>
+            </div>
+            <div className="h-3 rounded-full bg-surface-hover overflow-hidden">
+              <div
+                className={`h-3 rounded-full transition-all duration-700 ${
+                  nutrition.consumed > nutrition.goal
+                    ? "bg-gradient-to-r from-amber-500 to-red-500"
+                    : "bg-gradient-to-r from-brand-600 to-brand-400"
+                }`}
+                style={{ width: `${Math.min(100, (nutrition.consumed / nutrition.goal) * 100)}%` }}
+              />
+            </div>
+            <p className="text-xs text-slate-500 mt-2">
+              {nutrition.consumed === 0
+                ? "Nenhuma refeição registrada hoje. Use uma receita para contabilizar."
+                : nutrition.consumed > nutrition.goal
+                ? `Você passou ${nutrition.consumed - nutrition.goal} kcal da meta.`
+                : `Faltam ${nutrition.goal - nutrition.consumed} kcal para a meta.`}
+            </p>
+          </div>
+        ) : null}
 
         {/* Quick meal shortcuts */}
         <div className="mb-8">
@@ -212,7 +249,7 @@ export default function DashboardPage() {
           {/* Quick actions */}
           <div className={`grid grid-cols-2 gap-3 ${total > 0 ? "md:col-span-2" : "md:col-span-2"}`}>
             <Link
-              href="/geladeira?new=1"
+              href="/geladeira"
               className="glass-card p-5 flex items-center gap-4 hover:border-green-500/40 transition-all duration-200 group"
             >
               <div className="w-12 h-12 rounded-2xl bg-green-500/15 border border-green-500/25 flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">
@@ -245,7 +282,7 @@ export default function DashboardPage() {
               <p className="text-slate-400 text-sm mb-6 max-w-sm mx-auto">
                 Adicione o que tem na geladeira, freezer, armário e despensa. A IA analisa tudo e sugere as melhores receitas da culinária brasileira.
               </p>
-              <Link href="/geladeira?new=1" className="btn-primary inline-flex items-center gap-2 text-base px-6 py-3">
+              <Link href="/geladeira" className="btn-primary inline-flex items-center gap-2 text-base px-6 py-3">
                 <Plus className="w-5 h-5" /> Cadastrar primeiro ingrediente
               </Link>
             </div>

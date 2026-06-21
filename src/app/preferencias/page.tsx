@@ -123,6 +123,44 @@ export default function PreferenciasPage() {
             </div>
           </div>
 
+          {/* Nutrition goals */}
+          <div className="glass-card p-5">
+            <h2 className="font-semibold mb-1 flex items-center gap-2">🎯 Metas nutricionais</h2>
+            <p className="text-xs text-slate-500 mb-4">Opcional — usado no dashboard e nas sugestões da IA</p>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs text-slate-400 mb-1.5">Meta de calorias / dia</label>
+                <div className="relative">
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    value={prefs.calorieGoal ?? ""}
+                    onChange={(e) => setPrefs({ ...prefs, calorieGoal: e.target.value ? Number(e.target.value) : null })}
+                    placeholder="2000"
+                    className="input-field pr-12"
+                    min="0"
+                  />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500">kcal</span>
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs text-slate-400 mb-1.5">Meta de proteína / dia</label>
+                <div className="relative">
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    value={prefs.proteinGoal ?? ""}
+                    onChange={(e) => setPrefs({ ...prefs, proteinGoal: e.target.value ? Number(e.target.value) : null })}
+                    placeholder="100"
+                    className="input-field pr-8"
+                    min="0"
+                  />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500">g</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
           {/* Allergies */}
           <div className="glass-card p-5">
             <h2 className="font-semibold mb-1">Alergias alimentares</h2>

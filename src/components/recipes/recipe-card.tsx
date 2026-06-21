@@ -33,6 +33,27 @@ function getMealEmoji(refeicao?: string): string {
 
 export function RecipeCard({ recipe, onUseRecipe }: Props) {
   const [expanded, setExpanded] = useState(false);
+  const [addingToList, setAddingToList] = useState(false);
+
+  async function handleAddMissingToList() {
+    if (!recipe.ingredientes_faltantes?.length) return;
+    setAddingToList(true);
+    try {
+      const res = await fetch("/api/shopping", {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: recipe.ingredientes_faltantes.map((it) => ({ name: it.nome, quantity: it.quantidade })),
+        }),
+      });
+      if (!res.ok) throw new Error();
+      toast.success("🛒 Faltantes adicionados à lista de compras!");
+    } catch {
+      toast.error("Erro ao adicionar à lista");
+    } finally {
+      setAddingToList(false);
+    }
+  }
 
   const missingCount = recipe.ingredientes_faltantes?.length ?? 0;
   const usedCount    = recipe.ingredientes_usados?.length ?? 0;
@@ -206,15 +227,27 @@ export function RecipeCard({ recipe, onUseRecipe }: Props) {
               </div>
             )}
 
-            {/* CTA */}
-            {onUseRecipe && (
-              <button
-                onClick={() => onUseRecipe(recipe)}
-                className="btn-primary w-full py-3 flex items-center justify-center gap-2 text-base"
-              >
-                🍳 Vou fazer essa receita!
-              </button>
-            )}
+            {/* CTAs */}
+            <div className="space-y-2">
+              {missingCount > 0 && (
+                <button
+                  onClick={handleAddMissingToList}
+                  disabled={addingToList}
+                  className="btn-secondary w-full py-2.5 flex items-center justify-center gap-2 text-sm"
+                >
+                  <ShoppingCart className="w-4 h-4" />
+                  {addingToList ? "Adicionando..." : `Adicionar ${missingCount} faltante${missingCount !== 1 ? "s" : ""} à lista de compras`}
+                </button>
+              )}
+              {onUseRecipe && (
+                <button
+                  onClick={() => onUseRecipe(recipe)}
+                  className="btn-primary w-full py-3 flex items-center justify-center gap-2 text-base"
+                >
+                  🍳 Vou fazer essa receita!
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}

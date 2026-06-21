@@ -9,6 +9,7 @@ export async function generateRecipeSuggestions(
   ingredients: Ingredient[],
   mealType: MealType | "TUDO",
   preferences: UserPreferences | null,
+  mode: "only_have" | "allow_few" | "creative" = "allow_few",
 ): Promise<AIResponse> {
   const today = new Date().toISOString().split("T")[0];
 
@@ -31,6 +32,15 @@ export async function generateRecipeSuggestions(
     ? `Dieta: ${preferences.dietType}. Alergias: ${preferences.allergies.join(", ") || "nenhuma"}. Não gosta de: ${preferences.dislikedFoods.join(", ") || "nenhum"}. Porções: ${preferences.servings} pessoa(s).`
     : "Sem restrições. Porções para 2 pessoas.";
 
+  const modeRule = {
+    only_have:
+      `MODO: SÓ COM O QUE TENHO. Sugira APENAS receitas que podem ser feitas 100% com os ingredientes listados (mais temperos básicos como sal, água, óleo). O campo "ingredientes_faltantes" DEVE ficar VAZIO ([]). Se não der para montar 3 receitas completas, sugira menos receitas, mas NUNCA invente ingredientes faltantes.`,
+    allow_few:
+      `MODO: PODE FALTAR POUCO. Priorize o que o usuário tem. É permitido faltar no MÁXIMO 1 ou 2 ingredientes simples por receita (itens comuns/baratos). Liste-os em "ingredientes_faltantes".`,
+    creative:
+      `MODO: CRIATIVO. Sugira as melhores receitas possíveis aproveitando o que o usuário tem como base, podendo complementar com ingredientes adicionais. Liste tudo que falta em "ingredientes_faltantes".`,
+  }[mode];
+
   const systemPrompt = `Você é um chef brasileiro especialista em culinária nacional e internacional.
 Você conhece profundamente a cultura alimentar do Brasil: arroz com feijão, moqueca, feijoada, coxinha, pão de queijo,
 tapioca, açaí, brigadeiro, farofa, tutu de feijão, frango assado, macarrão, sopas, vitaminas, sucos, e muito mais.
@@ -48,8 +58,10 @@ TIPO DE REFEIÇÃO SOLICITADA: ${mealLabel}
 
 PREFERÊNCIAS DO USUÁRIO: ${dietInfo}
 
+${modeRule}
+
 REGRAS IMPORTANTES:
-1. Sugira exatamente 3 receitas para "${mealLabel}" (se for "todas as refeições", 1-2 por refeição)
+1. Sugira até 3 receitas para "${mealLabel}" (se for "todas as refeições", 1-2 por refeição)
 2. Priorize receitas da culinária BRASILEIRA e adaptações locais
 3. Use APENAS os ingredientes listados — marque claramente o que falta
 4. ⚠️ PRIORIDADE: use primeiro ingredientes marcados com "USAR COM PRIORIDADE"
@@ -97,6 +109,56 @@ Responda APENAS com este JSON exato:
   if (!jsonMatch) throw new Error("IA não retornou JSON válido");
 
   return JSON.parse(jsonMatch[0]) as AIResponse;
+}
+
+/* ─── Passo a passo detalhado de uma receita ───────────────── */
+
+export async function generateDetailedSteps(
+  recipeName: string,
+  ingredientesUsados: { nome: string; quantidade: string }[],
+  servings: number,
+): Promise<{ passos: { titulo: string; descricao: string; dica?: string; tempo?: string }[] }> {
+  const ingr = ingredientesUsados.map((i) => `${i.nome} (${i.quantidade})`).join(", ");
+
+  const prompt = `Você é um chef brasileiro ensinando alguém LEIGO a cozinhar. Explique a receita "${recipeName}" de forma MUITO detalhada e didática.
+
+INGREDIENTES: ${ingr || "use ingredientes comuns"}
+PORÇÕES: ${servings} pessoa(s)
+
+REGRAS:
+1. Quebre em passos pequenos e claros (6 a 10 passos)
+2. Cada passo: explique EXATAMENTE o que fazer, como saber que está no ponto, fogo alto/médio/baixo, tempo
+3. Linguagem simples, como se a pessoa nunca tivesse cozinhado
+4. Inclua dicas práticas quando útil (ponto da carne, como não queimar, etc.)
+5. Português brasileiro
+
+Responda APENAS com JSON válido:
+{
+  "passos": [
+    {
+      "titulo": "Prepare os ingredientes",
+      "descricao": "Explicação detalhada e didática do que fazer neste passo.",
+      "dica": "Dica opcional prática",
+      "tempo": "5 min"
+    }
+  ]
+}`;
+
+  const completion = await client.chat.completions.create({
+    model:       "llama-3.3-70b-versatile",
+    max_tokens:  3000,
+    temperature: 0.6,
+    messages: [
+      { role: "system", content: "Você é um chef que ensina leigos. Responda APENAS com JSON válido." },
+      { role: "user",   content: prompt },
+    ],
+  });
+
+  const text      = completion.choices[0]?.message?.content ?? "";
+  const jsonMatch = text.match(/\{[\s\S]*\}/);
+  if (!jsonMatch) throw new Error("IA não retornou passos válidos");
+
+  return JSON.parse(jsonMatch[0]);
 }
 
 /* ─── Vision: scan de cupom fiscal e foto da geladeira ─────── */
