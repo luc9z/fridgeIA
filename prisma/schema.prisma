@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  password  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ingredients    Ingredient[]
+  preferences    UserPreferences?
+  mealHistory    MealHistory[]
+  shoppingItems  ShoppingItem[]
+  mealPlans      MealPlan[]
+}
+
+model Ingredient {
+  id         String             @id @default(cuid())
+  userId     String
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  category   String
+  quantity   Float
+  unit       String
+  expiryDate DateTime?
+  storage    String
+  notes      String?
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+
+  stockMovements StockMovement[]
+}
+
+model UserPreferences {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dislikedFoods String   @default("[]")
+  allergies     String   @default("[]")
+  dietType      String   @default("COMUM")
+  servings      Int      @default(2)
+  calorieGoal   Int?
+  proteinGoal   Int?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model MealHistory {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mealType   String
+  recipeName String
+  recipeData String
+  calories   Int?
+  cookedAt   DateTime @default(now())
+
+  stockMovements StockMovement[]
+}
+
+model ShoppingItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  quantity  String   @default("")
+  category  String   @default("OUTRO")
+  checked   Boolean  @default(false)
+  source    String   @default("MANUAL")
+  createdAt DateTime @default(now())
+}
+
+model MealPlan {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date       String
+  mealType   String
+  recipeName String
+  recipeData String
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, date, mealType])
+}
+
+model StockMovement {
+  id            String       @id @default(cuid())
+  ingredientId  String
+  ingredient    Ingredient   @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  mealHistoryId String?
+  mealHistory   MealHistory? @relation(fields: [mealHistoryId], references: [id])
+  quantity      Float
+  unit          String
+  movementType  String
+  notes         String?
+  createdAt     DateTime     @default(now())
+}
